@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Downloader - yt-dlp</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e4e4e7;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #60a5fa, #a78bfa, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        /* Download Form Card */
+        .card {
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #cbd5e1;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"],
+        input[type="url"],
+        select {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 1rem;
+            border: 2px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.6);
+            color: #e4e4e7;
+            transition: all 0.3s ease;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+        }
+
+        input::placeholder {
+            color: #64748b;
+        }
+
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 40px;
+        }
+
+        select option {
+            background: #1e293b;
+            color: #e4e4e7;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(71, 85, 105, 0.5);
+            color: #e4e4e7;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(71, 85, 105, 0.8);
+        }
+
+        .btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Control Buttons */
+        .control-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            border-radius: 8px;
+        }
+
+        .btn-pause {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+
+        .btn-pause:hover {
+            background: rgba(251, 191, 36, 0.3);
+        }
+
+        .btn-resume {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .btn-resume:hover {
+            background: rgba(34, 197, 94, 0.3);
+        }
+
+        .btn-cancel {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-cancel:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        /* Additional Status Badges */
+        .status-paused {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+        }
+
+        .status-cancelled {
+            background: rgba(100, 116, 139, 0.2);
+            color: #94a3b8;
+        }
+
+        /* Active Downloads */
+        .download-item {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .download-item:hover {
+            border-color: rgba(148, 163, 184, 0.2);
+        }
+
+        .download-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .download-title {
+            font-weight: 600;
+            color: #f1f5f9;
+            word-break: break-all;
+            max-width: 80%;
+        }
+
+        .download-url {
+            font-size: 0.85rem;
+            color: #64748b;
+            word-break: break-all;
+        }
+
+        /* Status Badges */
+        .status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-pending {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+        }
+
+        .status-extracting {
+            background: rgba(14, 165, 233, 0.2);
+            color: #0ea5e9;
+        }
+
+        .status-downloading {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+        }
+
+        .status-processing {
+            background: rgba(168, 85, 247, 0.2);
+            color: #a855f7;
+        }
+
+        .status-completed {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .status-failed {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(71, 85, 105, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .animate-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+
+        /* Thumbnail */
+        .download-thumb {
+            width: 60px;
+            height: 45px;
+            border-radius: 6px;
+            object-fit: cover;
+            margin-right: 15px;
+        }
+
+        .download-info {
+            display: flex;
+            align-items: center;
+        }
+
+        /* Error Message */
+        .error-msg {
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: 8px;
+            color: #ef4444;
+            font-size: 0.9rem;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .toast {
+            background: rgba(30, 41, 59, 0.95);
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast-success {
+            border-left: 4px solid #22c55e;
+        }
+
+        .toast-error {
+            border-left: 4px solid #ef4444;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .input-wrapper {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .download-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .download-title {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎬 Video Downloader</h1>
+            <p>Download videos from YouTube and 1000+ sites using yt-dlp</p>
+        </div>
+
+        <!-- Download Form -->
+        <div class="card">
+            <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                </svg>
+                New Download
+            </div>
+
+            <form id="download-form" method="post" action="{% url 'downloader:download' %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="url">Video URL</label>
+                    <input
+                        type="url"
+                        id="url"
+                        name="url"
+                        placeholder="Paste YouTube, Twitter, TikTok, or other video URL..."
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="location_id">Download Location</label>
+                    <select id="location_id" name="location_id">
+                        {% if locations %}
+                            {% for loc in locations %}
+                                <option value="{{ loc.id }}" {% if loc.is_default %}selected{% endif %}>
+                                    {{ loc.name }} - {{ loc.path }}
+                                </option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="">No locations configured (using current directory)</option>
+                        {% endif %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="format">Download Format</label>
+                    <select id="format" name="format">
+                        <option value="mp4" selected>🎬 MP4 (Video)</option>
+                        <option value="mp3">🎵 MP3 (Audio Only)</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="download-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                    </svg>
+                    <span id="btn-text">Download</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Active Downloads -->
+        <div class="card" id="downloads-section">
+            <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                Recent Downloads
+            </div>
+
+            <div id="downloads-list">
+                {% if recent_downloads %}
+                    {% for download in recent_downloads %}
+                        <div class="download-item" data-id="{{ download.id }}">
+                            <div class="download-header">
+                                <div>
+                                    <div class="download-title">
+                                        {{ download.title|default:download.url|truncatechars:60 }}
+                                    </div>
+                                    <div class="download-url">{{ download.url|truncatechars:50 }}</div>
+                                </div>
+                                <span class="status status-{{ download.status }}">
+                                    {{ download.get_status_display }}
+                                </span>
+                            </div>
+
+                            {% if download.status == 'downloading' or download.status == 'extracting' or download.status == 'processing' %}
+                                <div class="progress-container">
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: {{ download.progress }}%"></div>
+                                    </div>
+                                    <div class="progress-info">
+                                        <span>{{ download.progress|floatformat:1 }}%</span>
+                                        <span>{{ download.speed }} • ETA: {{ download.eta|default:"-" }}</span>
+                                    </div>
+                                </div>
+                                <!-- Control buttons for active downloads -->
+                                <div class="control-buttons">
+                                    <button class="btn btn-sm btn-pause" onclick="pauseDownload({{ download.id }})">
+                                        ⏸️ Pause
+                                    </button>
+                                    <button class="btn btn-sm btn-cancel" onclick="cancelDownload({{ download.id }})">
+                                        ✖️ Cancel
+                                    </button>
+                                </div>
+                            {% endif %}
+
+                            {% if download.status == 'paused' %}
+                                <!-- Control buttons for paused downloads -->
+                                <div class="control-buttons">
+                                    <button class="btn btn-sm btn-resume" onclick="resumeDownload({{ download.id }})">
+                                        ▶️ Resume
+                                    </button>
+                                    <button class="btn btn-sm btn-cancel" onclick="cancelDownload({{ download.id }})">
+                                        ✖️ Cancel
+                                    </button>
+                                </div>
+                            {% endif %}
+
+                            {% if download.status == 'failed' and download.error_message %}
+                                <div class="error-msg">{{ download.error_message }}</div>
+                            {% endif %}
+
+                            {% if download.status == 'completed' and download.file_path %}
+                                <div class="progress-info" style="margin-top: 10px;">
+                                    <span>📁 {{ download.file_path|truncatechars:50 }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                        </svg>
+                        <p>No downloads yet. Paste a URL above to get started!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        // Active downloads that need polling
+        const activeDownloads = new Set();
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Find active downloads
+            document.querySelectorAll('.download-item').forEach(item => {
+                const status = item.querySelector('.status');
+                if (status && !status.classList.contains('status-completed') && 
+                    !status.classList.contains('status-failed')) {
+                    activeDownloads.add(item.dataset.id);
+                }
+            });
+
+            // Start polling if there are active downloads
+            if (activeDownloads.size > 0) {
+                startPolling();
+            }
+        });
+
+        // Form submission
+        document.getElementById('download-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const form = e.target;
+            const btn = document.getElementById('download-btn');
+            const btnText = document.getElementById('btn-text');
+            const formData = new FormData(form);
+
+            // Disable button
+            btn.disabled = true;
+            btnText.textContent = 'Starting...';
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('Download started!', 'success');
+                    form.reset();
+                    
+                    // Add to active downloads and start polling
+                    activeDownloads.add(data.download_id.toString());
+                    startPolling();
+                    
+                    // Reload to show new download
+                    setTimeout(() => location.reload(), 500);
+                } else {
+                    showToast(data.error || 'Failed to start download', 'error');
+                }
+            } catch (err) {
+                showToast('Network error. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = 'Download';
+            }
+        });
+
+        // Polling for status updates
+        let pollingInterval = null;
+
+        function startPolling() {
+            if (pollingInterval) return;
+            
+            pollingInterval = setInterval(async () => {
+                if (activeDownloads.size === 0) {
+                    clearInterval(pollingInterval);
+                    pollingInterval = null;
+                    return;
+                }
+
+                for (const id of activeDownloads) {
+                    try {
+                        const response = await fetch(`/status/${id}/`);
+                        const data = await response.json();
+                        updateDownloadUI(id, data);
+
+                        // Remove from active if completed, failed, or cancelled
+                        if (data.status === 'completed' || data.status === 'failed' || data.status === 'cancelled') {
+                            activeDownloads.delete(id);
+                            if (data.status === 'completed') {
+                                showToast(`Download completed: ${data.title || 'Video'}`, 'success');
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Polling error:', err);
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateDownloadUI(id, data) {
+            console.log('[DEBUG JS] updateDownloadUI called with:', id, 'progress:', data.progress, 'status:', data.status);
+            const item = document.querySelector(`.download-item[data-id="${id}"]`);
+            if (!item) return;
+
+            // Update status badge
+            const statusEl = item.querySelector('.status');
+            if (statusEl) {
+                statusEl.className = `status status-${data.status}`;
+                statusEl.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+            }
+
+            // Update title if available
+            if (data.title) {
+                const titleEl = item.querySelector('.download-title');
+                if (titleEl) {
+                    titleEl.textContent = data.title.substring(0, 60);
+                }
+            }
+
+            // Update or create progress bar
+            let progressContainer = item.querySelector('.progress-container');
+            
+            // Handle control buttons visibility based on status
+            let controlButtons = item.querySelector('.control-buttons');
+            
+            if (data.status === 'downloading' || data.status === 'extracting' || data.status === 'processing') {
+                // Show progress bar for active downloads
+                if (!progressContainer) {
+                    progressContainer = document.createElement('div');
+                    progressContainer.className = 'progress-container';
+                    progressContainer.innerHTML = `
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span class="progress-percent">0%</span>
+                            <span class="progress-speed"></span>
+                        </div>
+                    `;
+                    item.appendChild(progressContainer);
+                }
+
+                const progressFill = progressContainer.querySelector('.progress-fill');
+                const progressPercent = progressContainer.querySelector('.progress-percent');
+                const progressSpeed = progressContainer.querySelector('.progress-speed');
+
+                // Update progress with proper number formatting
+                const progress = typeof data.progress === 'number' ? data.progress : parseFloat(data.progress) || 0;
+                if (progressFill) progressFill.style.width = `${progress}%`;
+                if (progressPercent) progressPercent.textContent = `${progress.toFixed(1)}%`;
+                if (progressSpeed) progressSpeed.textContent = `${data.speed || ''} • ETA: ${data.eta || '-'}`;
+                
+                // Add control buttons for active downloads if not present
+                if (!controlButtons) {
+                    controlButtons = document.createElement('div');
+                    controlButtons.className = 'control-buttons';
+                    controlButtons.innerHTML = `
+                        <button class="btn btn-sm btn-pause" onclick="pauseDownload(${id})">
+                            ⏸️ Pause
+                        </button>
+                        <button class="btn btn-sm btn-cancel" onclick="cancelDownload(${id})">
+                            ✖️ Cancel
+                        </button>
+                    `;
+                    item.appendChild(controlButtons);
+                } else {
+                    // Update control buttons for active state (pause/cancel)
+                    controlButtons.innerHTML = `
+                        <button class="btn btn-sm btn-pause" onclick="pauseDownload(${id})">
+                            ⏸️ Pause
+                        </button>
+                        <button class="btn btn-sm btn-cancel" onclick="cancelDownload(${id})">
+                            ✖️ Cancel
+                        </button>
+                    `;
+                }
+            } else if (data.status === 'paused') {
+                // Handle paused state - show resume/cancel buttons
+                if (controlButtons) {
+                    controlButtons.innerHTML = `
+                        <button class="btn btn-sm btn-resume" onclick="resumeDownload(${id})">
+                            ▶️ Resume
+                        </button>
+                        <button class="btn btn-sm btn-cancel" onclick="cancelDownload(${id})">
+                            ✖️ Cancel
+                        </button>
+                    `;
+                } else {
+                    controlButtons = document.createElement('div');
+                    controlButtons.className = 'control-buttons';
+                    controlButtons.innerHTML = `
+                        <button class="btn btn-sm btn-resume" onclick="resumeDownload(${id})">
+                            ▶️ Resume
+                        </button>
+                        <button class="btn btn-sm btn-cancel" onclick="cancelDownload(${id})">
+                            ✖️ Cancel
+                        </button>
+                    `;
+                    item.appendChild(controlButtons);
+                }
+            } else if (data.status === 'completed' || data.status === 'failed' || data.status === 'cancelled') {
+                // Remove progress bar and control buttons for completed/failed/cancelled downloads
+                if (progressContainer) {
+                    progressContainer.remove();
+                }
+                if (controlButtons) {
+                    controlButtons.remove();
+                }
+            }
+
+            // Show error message for failed downloads
+            if (data.status === 'failed' && data.error_message) {
+                let errorEl = item.querySelector('.error-msg');
+                if (!errorEl) {
+                    errorEl = document.createElement('div');
+                    errorEl.className = 'error-msg';
+                    item.appendChild(errorEl);
+                }
+                errorEl.textContent = data.error_message;
+            }
+
+            // Show file path on completion
+            if (data.status === 'completed' && data.file_path) {
+                let fileEl = item.querySelector('.file-path');
+                if (!fileEl) {
+                    fileEl = document.createElement('div');
+                    fileEl.className = 'progress-info file-path';
+                    fileEl.style.marginTop = '10px';
+                    item.appendChild(fileEl);
+                }
+                fileEl.innerHTML = `<span>📁 ${data.file_path.substring(0, 50)}</span>`;
+            }
+        }
+
+        // Toast notifications
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                ${type === 'success' ? '✅' : '❌'}
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // Get CSRF token
+        function getCsrfToken() {
+            return document.querySelector('[name=csrfmiddlewaretoken]').value;
+        }
+
+        // Pause download
+        async function pauseDownload(id) {
+            try {
+                const response = await fetch(`/pause/${id}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCsrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('Download paused', 'success');
+                    location.reload();
+                } else {
+                    showToast(data.error || 'Failed to pause download', 'error');
+                }
+            } catch (err) {
+                showToast('Network error', 'error');
+            }
+        }
+
+        // Cancel download
+        async function cancelDownload(id) {
+            if (!confirm('Are you sure you want to cancel this download?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/cancel/${id}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCsrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('Download cancelled', 'success');
+                    location.reload();
+                } else {
+                    showToast(data.error || 'Failed to cancel download', 'error');
+                }
+            } catch (err) {
+                showToast('Network error', 'error');
+            }
+        }
+
+        // Resume download
+        async function resumeDownload(id) {
+            try {
+                const response = await fetch(`/resume/${id}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCsrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('Download resumed', 'success');
+                    location.reload();
+                } else {
+                    showToast(data.error || 'Failed to resume download', 'error');
+                }
+            } catch (err) {
+                showToast('Network error', 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,4 @@
+wxPython>=4.2.0
+py2app>=0.28.0
+Django>=5.0
+yt-dlp>=2024.0.0
